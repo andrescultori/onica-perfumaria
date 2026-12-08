@@ -140,7 +140,22 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--g
   .print-only { display: block; }
   .admin-body { padding: 0; max-width: none; }
   .ficha { border: 0; padding: 0; }
+  .screen-only { display: none !important; }
+  .report-grid { grid-template-columns: 1fr 1fr; break-inside: avoid; }
+  .report-grid .card, .stat { box-shadow: none; break-inside: avoid; }
+  .stats { grid-template-columns: repeat(4, 1fr); }
+  .stat-n.money { font-size: 1.2rem; }
+  .print-head { display: flex !important; align-items: center; gap: 14px; border-bottom: 2px solid var(--gold); padding-bottom: 8px; margin-bottom: 12px; }
+  .print-head h2 { margin: 0; }
+  .print-head p { margin: 2px 0 0; font-size: .85rem; color: var(--muted); }
+  table.print-sales.print-only { display: table; table-layout: auto; font-size: .78rem; }
+  .print-sales thead { display: table-header-group; }
+  .print-sales tr { break-inside: avoid; }
+  .print-sales tr.cancelada { color: var(--muted); text-decoration: line-through; }
+  .print-sales tfoot td { border-top: 2px solid var(--olive); }
+  .list-title { break-after: avoid; }
 }
+@page { margin: 12mm; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
 /* Painel: abas + vendas */

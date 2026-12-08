@@ -83,6 +83,21 @@ export default function SalesReport() {
     setRows((rs) => rs.map((r) => (r.id === s.id ? { ...r, status } : r)));
   }
 
+  const isIOS = typeof navigator !== "undefined" &&
+    (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+  const sellerLabel = sellerId === "todas" ? "Todas as vendedoras" : sellers.find((x) => x.id === sellerId)?.name ?? "";
+  const payLabel = payment === "todas" ? "Todos os pagamentos" : payment;
+
+  // PDF = impressão do navegador (única via no iOS). O título vira o nome sugerido do arquivo.
+  function exportPdf() {
+    setOpen(null);
+    const prev = document.title;
+    document.title = `onica-vendas_${start}_a_${end}`;
+    const restore = () => { document.title = prev; window.removeEventListener("afterprint", restore); };
+    window.addEventListener("afterprint", restore);
+    setTimeout(() => window.print(), 50);
+  }
+
   async function exportXlsx() {
     setExporting(true);
     try {
@@ -98,12 +113,12 @@ export default function SalesReport() {
 
   return (
     <div>
-      <div className="page-head">
+      <div className="page-head no-print">
         <h2>Vendas</h2>
         <Link to="/admin/vendas/nova" className="btn sm">+ Nova venda</Link>
       </div>
 
-      <div className="toolbar">
+      <div className="toolbar no-print">
         <select value={period} onChange={(e) => setPeriod(e.target.value as Period)} aria-label="Período">
           <option value="mes">Este mês</option>
           <option value="mes_anterior">Mês anterior</option>
@@ -127,8 +142,18 @@ export default function SalesReport() {
         </select>
         <label className="check"><input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} /> Mostrar canceladas</label>
         <button className="btn sm" disabled={!filtered.length || exporting} onClick={exportXlsx}>{exporting ? "Gerando…" : "Baixar Excel"}</button>
+        <button className="btn ghost sm" disabled={!filtered.length} onClick={exportPdf}>Exportar PDF</button>
       </div>
-      <p className="muted small">Período: {fmtDay(start)} a {fmtDay(end)}</p>
+      {isIOS && <p className="muted small no-print">No iPhone/iPad: na tela de impressão, abra a prévia com dois dedos (pinça) e use Compartilhar para salvar o PDF.</p>}
+      <div className="print-only print-head">
+        <img src="/logo-onica.png" alt="Ônica" height={48} />
+        <div>
+          <h2>Relatório de vendas</h2>
+          <p>Período: {fmtDay(start)} a {fmtDay(end)} · {sellerLabel} · {payLabel}{showCanceled ? " · inclui canceladas" : ""}</p>
+          <p>Gerado em {new Date().toLocaleString("pt-BR")}</p>
+        </div>
+      </div>
+      <p className="muted small no-print">Período: {fmtDay(start)} a {fmtDay(end)}</p>
 
       <div className="stats">
         <Stat label="Total vendido" v={money(totals.total)} accent />
@@ -159,8 +184,25 @@ export default function SalesReport() {
           </div>
 
           <h3 className="list-title">Lançamentos ({filtered.length})</h3>
+          <table className="tbl print-sales print-only">
+            <thead><tr><th>Data</th><th>Vendedora</th><th>Produtos</th><th>Pagamento</th><th className="num">Desc.</th><th className="num">Total</th><th className="num">Comissão</th></tr></thead>
+            <tbody>
+              {filtered.map((s) => (
+                <tr key={s.id} className={s.status}>
+                  <td>{fmtDay(s.sold_on)}</td>
+                  <td>{s.seller_name}{s.status === "cancelada" ? " (cancelada)" : ""}</td>
+                  <td>{s.onica_sale_items.map((i) => `${i.qty}x ${i.product_name}`).join(", ")}{s.customer ? ` · Cliente: ${s.customer}` : ""}</td>
+                  <td>{s.payment_method}</td>
+                  <td className="num">{s.discount_amount > 0 ? money(s.discount_amount) : "—"}</td>
+                  <td className="num">{money(s.total)}</td>
+                  <td className="num">{money(s.commission_amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot><tr><td colSpan={5}><strong>Total (vendas ativas)</strong></td><td className="num"><strong>{money(totals.total)}</strong></td><td className="num"><strong>{money(totals.commission)}</strong></td></tr></tfoot>
+          </table>
           {!filtered.length && <p className="muted empty">Nenhuma venda neste período.</p>}
-          <div className="list">
+          <div className="list screen-only">
             {filtered.map((s) => (
               <div key={s.id} className={`row sale ${s.status}`}>
                 <button className="row-click" onClick={() => setOpen(open === s.id ? null : s.id)} aria-expanded={open === s.id}>
